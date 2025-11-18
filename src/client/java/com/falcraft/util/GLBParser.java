@@ -345,7 +345,39 @@ public class GLBParser {
         LOGGER.info("Extracted mesh: {} vertices, {} indices, {} colors, {} UVs",
                 vertices.length / 3, indices.length, colors.length, uvs != null ? uvs.length / 2 : 0);
         
+        // Apply coordinate system transformation (Z-up to Y-up)
+        vertices = transformCoordinates(vertices);
+        
         return new MeshData(vertices, indices, colors, uvs);
+    }
+    
+    /**
+     * Transforms coordinates from Z-up (common in 3D modeling) to Y-up (Minecraft)
+     * This fixes models that are generated lying down instead of standing up
+     * 
+     * Transformation: (X, Y, Z) -> (X, Z, -Y)
+     * - X stays X (right)
+     * - Y becomes Z (forward/back)
+     * - Z becomes Y (up)
+     * - Negate Y to maintain right-hand coordinate system
+     */
+    private static float[] transformCoordinates(float[] vertices) {
+        LOGGER.info("Applying coordinate transformation (Z-up to Y-up)");
+        
+        float[] transformed = new float[vertices.length];
+        
+        for (int i = 0; i < vertices.length; i += 3) {
+            float x = vertices[i];
+            float y = vertices[i + 1];
+            float z = vertices[i + 2];
+            
+            // Transform: (X, Y, Z) -> (X, Z, -Y)
+            transformed[i] = x;      // X stays X
+            transformed[i + 1] = z;  // Z becomes Y (up)
+            transformed[i + 2] = -y; // -Y becomes Z (depth)
+        }
+        
+        return transformed;
     }
     
     /**
